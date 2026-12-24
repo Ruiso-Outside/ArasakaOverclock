@@ -2,6 +2,14 @@
 // Só ajustes conhecidos e seguros do próprio Windows (nada de "mágica" que pode estragar o sistema).
 const sys = require("./sys");
 
+const os = require("os");
+
+// Ryzen X3D de dois blocos (só um tem o cache 3D): é o plano Equilibrado que deixa o Windows descansar o outro bloco e
+// manter o jogo no bloco do cache; com "Alto desempenho" os núcleos não descansam e o jogo pode se dividir entre os dois.
+// O 9950X3D2 tem cache nos dois blocos e fica de fora.
+const isDualX3D = (model) => /\b(?:7900|7950|9900|9950)X3D\b|\b(?:7945|9955)HX3D\b/i.test(model || "");
+const X3D = isDualX3D((os.cpus()[0] || {}).model);
+
 const HIGH = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c", BALANCED = "381b4222-f694-41f0-9685-ff5bb260df2e", ULTIMATE = "e9a42b02-d5df-448d-aa00-03f14749eb61";
 
 // valores de registro de cada otimização: [chave, nome, tipo, valor desejado]
@@ -19,7 +27,9 @@ const REG = {
 };
 
 const TWEAKS = [
-  { id: "power", name: "Plano de energia de alto desempenho", icon: "zap", impact: "alto", admin: false, recommended: true,
+  X3D ? { id: "power", name: "Plano de energia equilibrado (Ryzen X3D)", icon: "zap", impact: "médio", admin: false, recommended: true,
+    desc: "No seu processador só metade dos núcleos tem o cache 3D. É no plano Equilibrado que o Windows mantém o jogo nesses núcleos; no de alto desempenho, o jogo pode se espalhar e perder FPS." }
+  : { id: "power", name: "Plano de energia de alto desempenho", icon: "zap", impact: "alto", admin: false, recommended: true,
     desc: "O processador deixa de economizar energia e responde mais rápido nos jogos. Em notebook, use na tomada (gasta mais bateria)." },
   { id: "gamemode", name: "Modo de Jogo do Windows", icon: "gamepad-2", impact: "médio", admin: false, recommended: true,
     desc: "O Windows dá prioridade ao jogo aberto e evita instalar atualizações e mostrar avisos enquanto você joga." },
@@ -65,7 +75,7 @@ async function regOn(id) {
 async function state() {
   const out = {};
   const sch = await activeScheme();
-  out.power = { on: isPerfScheme(sch), detail: sch ? sch.name : "?" };
+  out.power = { on: X3D ? !!sch && !isPerfScheme(sch) : isPerfScheme(sch), detail: sch ? sch.name : "?" };
   out.windowed = { on: await windowedOn() };
   for (const id of Object.keys(REG)) out[id] = { on: await regOn(id) };
   // padrões do Windows quando o valor não existe: Modo de Jogo vem ligado; a gravação vem desligada na maioria dos PCs
@@ -82,7 +92,8 @@ async function apply(id, { prefix = null } = {}) {
   const k = (key) => (prefix ? key.replace(/^HK(CU|LM)\\/, prefix + "\\$1\\") : key);
   if (id === "power") {
     const cur = await activeScheme();
-    let target = (await schemes()).find((s) => s.guid === HIGH) || (await schemes()).find(isPerfScheme);
+    const all = await schemes();
+    let target = X3D ? all.find((s) => s.guid === BALANCED) || { guid: BALANCED } : all.find((s) => s.guid === HIGH) || all.find(isPerfScheme);
     if (!target) { // notebooks modernos escondem o "Alto desempenho": cria uma cópia
       const r = await sys.run(sys.exe("powercfg.exe"), ["-duplicatescheme", HIGH]);
       const m = /([0-9a-f]{8}-[0-9a-f-]{27})/i.exec(r.out);
@@ -127,4 +138,4 @@ async function applyMouseNow(accel) {
   await sys.psRun(`Add-Type -Name M -Namespace W -MemberDefinition '[DllImport("user32.dll")] public static extern bool SystemParametersInfo(int a, int b, int[] c, int d);'; [W.M]::SystemParametersInfo(4, 0, [int[]](${v}), 3) | Out-Null`, 20000);
 }
 
-module.exports = { TWEAKS, REG, state, apply, revert, activeScheme, schemes, isPerfScheme, BALANCED, HIGH };
+module.exports = { TWEAKS, REG, state, apply, revert, activeScheme, schemes, isPerfScheme, isDualX3D, X3D, BALANCED, HIGH };
