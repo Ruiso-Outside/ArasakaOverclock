@@ -1,4 +1,4 @@
-# Vento
+# Desempenho
 
 > Antes chamado **Piphin Turbo**. Os arquivos, pastas e dados continuam com o nome antigo.
 
@@ -13,7 +13,7 @@ Deixa o PC mais rápido para jogos e limpa o lixo, de um jeito simples. Módulo 
 - **Programas abertos** por uso de memória, com fechar educado (como clicar no X)
 - **Modo Turbo** para a hora de jogar: alto desempenho + fechar programas escolhidos; desliga com um clique
 - **Histórico** de tudo o que foi feito
-- **IA**: com o Oráculo, a IA faz o check-up e, com a confirmação da pessoa, limpa, otimiza, desfaz, mexe na inicialização e liga o Modo Turbo
+- **IA**: com a IA local, a IA faz o check-up e, com a confirmação da pessoa, limpa, otimiza, desfaz, mexe na inicialização e liga o Modo Turbo
 
 ## Estrutura
 
