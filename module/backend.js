@@ -4,6 +4,7 @@
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
+const { readJson, writeJson: writeFull } = require("./safe-file");
 const sys = require("./sys");
 // Linux: as mesmas peças com o que existe no Linux (linux.js); a tela é a mesma
 const IS_WIN = process.platform === "win32";
@@ -15,8 +16,7 @@ const admin = LX ? LX.admin : require("./admin");
 
 exports.activate = (ctx) => {
   const BACKUP = path.join(ctx.dataDir, "backups.json"), HISTORY = path.join(ctx.dataDir, "historico.json"), PREFS = path.join(ctx.dataDir, "prefs.json");
-  const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
-  const writeJson = (f, v) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(v, null, 1)); };
+  const writeJson = (f, v) => writeFull(f, v, 1);
   let backups = readJson(BACKUP, {}); // id da otimização -> backup do valor original
   let history = readJson(HISTORY, []);
   const log = (kind, text, extra = {}) => { history = [{ at: new Date().toISOString(), kind, text, ...extra }, ...history].slice(0, 200); writeJson(HISTORY, history); ctx.emit("history", history); };
